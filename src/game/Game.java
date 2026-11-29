@@ -46,7 +46,8 @@ public class Game {
     }
 
     /**
-     * Attempts a move using the Phase 2 GUI rules.
+     * Attempts a Phase 3 move. Enforces piece movement, captures,
+     * alternating turns, check, and checkmate.
      *
      * @param from starting square
      * @param to destination square
@@ -57,20 +58,152 @@ public class Game {
             return MoveResult.GAME_OVER;
         }
 
-        Piece capturedPiece;
+        if (from == null || to == null) {
+            return MoveResult.INVALID_MOVE;
+        }
+
+        Piece movingPiece;
+        Piece targetPiece;
         try {
-            capturedPiece = board.movePieceForGui(from, to, currentTurn);
+            movingPiece = board.getPiece(from);
+            targetPiece = board.getPiece(to);
         } catch (IllegalArgumentException exception) {
             return MoveResult.INVALID_MOVE;
         }
 
-        if (capturedPiece instanceof King) {
-            winner = currentTurn;
-            return MoveResult.KING_CAPTURED;
+        if (movingPiece == null) {
+            return MoveResult.INVALID_MOVE;
+        }
+        if (movingPiece.getColor() != currentTurn) {
+            return MoveResult.INVALID_MOVE;
+        }
+        if (targetPiece != null && targetPiece.getColor() == movingPiece.getColor()) {
+            return MoveResult.INVALID_MOVE;
+        }
+        if (targetPiece instanceof King) {
+            // Phase 3 never allows a king to be captured.
+            return MoveResult.INVALID_MOVE;
+        }
+        if (!movingPiece.isValidMove(to, board)) {
+            return MoveResult.INVALID_MOVE;
         }
 
+        // Simulate the move to see whether it exposes our own king.
+        board.setPiece(from, null);
+        board.setPiece(to, movingPiece);
+        boolean leavesKingInCheck = isInCheck(currentTurn);
+        // Undo the simulation.
+        board.setPiece(to, targetPiece);
+        board.setPiece(from, movingPiece);
+
+        if (leavesKingInCheck) {
+            return MoveResult.INVALID_MOVE;
+        }
+
+        // Apply the move for real.
+        board.setPiece(from, null);
+        board.setPiece(to, movingPiece);
+
+        Color movingColor = currentTurn;
         changeTurn();
-        return capturedPiece == null ? MoveResult.MOVED : MoveResult.CAPTURED;
+
+        // Checkmate: the opponent is in check and has no legal reply.
+        if (isInCheck(currentTurn) && getLegalMoves().isEmpty()) {
+            winner = movingColor;
+        }
+
+        return targetPiece == null ? MoveResult.MOVED : MoveResult.CAPTURED;
+    }
+
+    /**
+     * Reports whether the given color's king is attacked.
+     * This method does not change the game.
+     *
+     * @param color color whose king to test
+     * @return true if that king is in check
+     */
+    public boolean isInCheck(Color color) {
+        Position kingPosition = findKing(color);
+        if (kingPosition == null) {
+            return false;
+        }
+
+        for (int row = 0; row < BOARD_SIZE; row++) {
+            for (int column = 0; column < BOARD_SIZE; column++) {
+                Piece piece = board.getPiece(new Position(row, column));
+                if (piece != null && piece.getColor() != color
+                        && piece.isValidMove(kingPosition, board)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns all legal moves for the side whose turn it is.
+     * Calling this method leaves the game unchanged.
+     *
+     * @return legal moves, or an empty list if play has ended or none exist
+     */
+    public List<ChessMove> getLegalMoves() {
+        List<ChessMove> legalMoves = new ArrayList<>();
+        if (winner != null) {
+            return legalMoves;
+        }
+
+        for (int fromRow = 0; fromRow < BOARD_SIZE; fromRow++) {
+            for (int fromColumn = 0; fromColumn < BOARD_SIZE; fromColumn++) {
+                Position from = new Position(fromRow, fromColumn);
+                Piece piece = board.getPiece(from);
+                if (piece == null || piece.getColor() != currentTurn) {
+                    continue;
+                }
+
+                for (int toRow = 0; toRow < BOARD_SIZE; toRow++) {
+                    for (int toColumn = 0; toColumn < BOARD_SIZE; toColumn++) {
+                        if (fromRow == toRow && fromColumn == toColumn) {
+                            continue;
+                        }
+                        Position to = new Position(toRow, toColumn);
+                        Piece target = board.getPiece(to);
+                        if (target instanceof King) {
+                            continue;
+                        }
+                        if (target != null && target.getColor() == piece.getColor()) {
+                            continue;
+                        }
+                        if (!piece.isValidMove(to, board)) {
+                            continue;
+                        }
+
+                        board.setPiece(from, null);
+                        board.setPiece(to, piece);
+                        boolean leavesKingInCheck = isInCheck(currentTurn);
+                        board.setPiece(to, target);
+                        board.setPiece(from, piece);
+
+                        if (!leavesKingInCheck) {
+                            legalMoves.add(new ChessMove(from, to));
+                        }
+                    }
+                }
+            }
+        }
+        return legalMoves;
+    }
+
+    /** Finds the king of the given color, or null if absent. */
+    private Position findKing(Color color) {
+        for (int row = 0; row < BOARD_SIZE; row++) {
+            for (int column = 0; column < BOARD_SIZE; column++) {
+                Piece piece = board.getPiece(new Position(row, column));
+                if (piece instanceof King && piece.getColor() == color) {
+                    return new Position(row, column);
+                }
+            }
+        }
+        return null;
     }
 
     /** @return the winner's color, or null while the game is active */
@@ -116,6 +249,8 @@ public class Game {
 
         // Build the new board first so a bad save leaves the current game intact.
         Piece[][] restoredSquares = new Piece[BOARD_SIZE][BOARD_SIZE];
+        int whiteKings = 0;
+        int blackKings = 0;
 
         for (GameState.PieceState savedPiece : state.getPieces()) {
             int row = savedPiece.getRow();
@@ -130,7 +265,21 @@ public class Game {
                 throw new IllegalArgumentException("Two pieces occupy the same saved square.");
             }
 
-            restoredSquares[row][column] = restorePiece(savedPiece);
+            Piece restoredPiece = restorePiece(savedPiece);
+            restoredSquares[row][column] = restoredPiece;
+
+            if (restoredPiece instanceof King) {
+                if (restoredPiece.getColor() == Color.WHITE) {
+                    whiteKings++;
+                } else {
+                    blackKings++;
+                }
+            }
+        }
+
+        if (whiteKings != 1 || blackKings != 1) {
+            throw new IllegalArgumentException(
+                    "A saved game must contain exactly one king per side.");
         }
 
         board.replacePieces(restoredSquares);
