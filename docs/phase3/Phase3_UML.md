@@ -1,15 +1,16 @@
 
-# H20Team — UML Class Diagram
+# H20Team — Phase 3 UML Class Diagram
 
 ```mermaid
 classDiagram
     direction LR
 
     class ChessMainWindow {
-        -BoardPanel boardPanel
-        -HistoryPanel historyPanel
         -Game sharedGame
+        -BoardPanel boardPanel
         -DisplaySettings displaySettings
+        -JLabel statusLabel
+        -updateStatus() void
         +getGame() Game
         +getBoardPanel() BoardPanel
     }
@@ -17,9 +18,10 @@ classDiagram
     class BoardPanel {
         -Game game
         -HistoryPanel historyPanel
+        -Runnable statusUpdater
         -DisplaySettings displaySettings
-        -int squareSize
-        +setHistoryPanel(historyPanel: HistoryPanel) void
+        +setHistoryPanel(panel: HistoryPanel) void
+        +setStatusUpdater(updater: Runnable) void
         +setDisplaySettings(settings: DisplaySettings) void
         +refreshBoard() void
     }
@@ -65,6 +67,8 @@ classDiagram
         -Color currentTurn
         -Color winner
         +move(from: Position, to: Position) MoveResult
+        +getLegalMoves() List~ChessMove~
+        +isInCheck(color: Color) boolean
         +getPiece(position: Position) Piece
         +getCurrentTurn() Color
         +getWinner() Color
@@ -73,10 +77,24 @@ classDiagram
         +reset() void
     }
 
+    class ChessMove {
+        -Position from
+        -Position to
+        +getFrom() Position
+        +getTo() Position
+    }
+
+    class ChessAI {
+        +chooseMove(state: GameState) ChessMove
+        -evaluate(game: Game, computerColor: Color) int
+        -getPieceValue(piece: Piece) int
+    }
+
     class Board {
         -Piece[][] squares
         +initializeBoard() void
         +getPiece(position: Position) Piece
+        +setPiece(position: Position, piece: Piece) void
         +movePieceForGui(from: Position, to: Position, turn: Color) Piece
         +isPathClear(from: Position, to: Position) boolean
         +replacePieces(squares: Piece[][]) void
@@ -111,9 +129,9 @@ classDiagram
         <<enumeration>>
         MOVED
         CAPTURED
-        KING_CAPTURED
         INVALID_MOVE
         GAME_OVER
+        KING_CAPTURED
     }
 
     class Piece {
@@ -151,35 +169,40 @@ classDiagram
     ChessMainWindow "1" *-- "1" BoardPanel : contains
     ChessMainWindow "1" *-- "1" HistoryPanel : contains
     ChessMainWindow "1" *-- "1" GameMenuBar : installs
-    ChessMainWindow --> Game : shares
-    ChessMainWindow --> DisplaySettings : settings
+    ChessMainWindow --> Game : manages
+    ChessMainWindow --> DisplaySettings : configures
     ChessMainWindow ..> SettingsDialog : opens
 
-    BoardPanel --> Game : displays
-    BoardPanel --> HistoryPanel : records
+    BoardPanel --> Game : sends moves
+    BoardPanel --> HistoryPanel : logs moves
     BoardPanel --> DisplaySettings : appearance
 
-    HistoryPanel --> Game : restores state
-    HistoryPanel --> BoardPanel : refreshes
-    HistoryPanel --> GameState : snapshots
+    HistoryPanel --> Game : restores
+    HistoryPanel ..> GameState : stores snapshots
 
-    GameMenuBar --> Game : manages
-    GameMenuBar --> BoardPanel : refreshes
-    GameMenuBar --> HistoryPanel : clears
+    GameMenuBar --> Game : controls
     GameMenuBar ..> GameStateFile : saves and loads
 
     SettingsDialog --> DisplaySettings : modifies
 
     Game "1" *-- "1" Board : owns
-    Game ..> GameState : snapshots
+    Board "1" o-- "0..32" Piece : contains
+
+    Game ..> ChessMove : generates
     Game ..> MoveResult : returns
+    Game ..> GameState : saves state
 
-    Board "1" o-- "0..32" Piece : holds
     Piece --> Position : occupies
-    Piece ..> Board : validates
+    Piece ..> Board : validates moves
 
-    GameState "1" *-- "0..32" PieceState : stores
+    ChessMove --> Position : from and to
+
+    GameState "1" *-- "0..32" PieceState : contains
     GameStateFile ..> GameState : serializes
+
+    ChessAI ..> GameState : receives snapshot
+    ChessAI ..> Game : evaluates moves
+    ChessAI ..> ChessMove : returns move
 
     Piece <|-- Pawn
     Piece <|-- Rook
