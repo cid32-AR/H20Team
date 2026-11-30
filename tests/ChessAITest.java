@@ -1,10 +1,9 @@
-package ai;
-
 import game.Game;
 import game.GameState;
 import game.ChessMove;
 import model.Color;
 import model.Position;
+import ai.ChessAI;
 
 public class ChessAITest {
 
