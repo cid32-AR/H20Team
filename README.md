@@ -12,14 +12,14 @@ Phase 3 connects the Java chess model from Phase 1 to the Swing GUI from Phase 2
 Install a Java Development Kit (JDK) and open a terminal in the repository root. The following assumes the completed Phase 3 code has been merged into the branch you cloned.
 
 ```powershell
- git clone https://github.com/cid32-AR/H20Team.git
- cd H20Team
- $javaFiles = (Get-ChildItem -Path .\src -Recurse -Filter *.java -File).FullName
- javac -encoding UTF-8 -d out $javaFiles
- java -cp out gui.ChessMainWindow
+git clone --branch phase3-integration https://github.com/cid32-AR/H20Team.git
+cd H20Team
+$javaFiles = (Get-ChildItem -Path .\src -Recurse -Filter *.java -File).FullName
+javac -encoding UTF-8 -d out $javaFiles
+java -cp out gui.ChessMainWindow
 ```
 
-If you already downloaded the project or have the repository locally, skip `git clone` and `cd H20Team`, and run the compile and launch commands from the project folder. If Phase 3 is still on a development branch, select that branch before compiling.
+If you already downloaded the project or have the repository locally, skip `git clone` and `cd H20Team`, and run the compile and launch commands from the project folder. The clone command above checks out the `phase3-integration` branch.
 
 ### How to play
 
