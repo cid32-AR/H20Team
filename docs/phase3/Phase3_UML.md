@@ -8,9 +8,15 @@ classDiagram
     class ChessMainWindow {
         -Game sharedGame
         -BoardPanel boardPanel
+        -HistoryPanel historyPanel
         -DisplaySettings displaySettings
         -JLabel statusLabel
+        -boolean computerMode
+        -SwingWorker computerWorker
+        -changeMode(playAgainstComputer: boolean) void
         -updateStatus() void
+        -startComputerMove() void
+        -cancelComputerMove() void
         +getGame() Game
         +getBoardPanel() BoardPanel
     }
@@ -18,11 +24,15 @@ classDiagram
     class BoardPanel {
         -Game game
         -HistoryPanel historyPanel
-        -Runnable statusUpdater
         -DisplaySettings displaySettings
+        -Runnable statusUpdater
+        -BooleanSupplier computerTurnCheck
+        -Runnable beforeStateReplacement
         +setHistoryPanel(panel: HistoryPanel) void
         +setStatusUpdater(updater: Runnable) void
         +setDisplaySettings(settings: DisplaySettings) void
+        ~setComputerTurnCheck(check: BooleanSupplier) void
+        ~playComputerMove(from: Position, to: Position) boolean
         +refreshBoard() void
     }
 
@@ -34,6 +44,7 @@ classDiagram
         +discardLastState() void
         +logMove(moveText: String) void
         +logCapture(captureText: String) void
+        -undoMove() void
         +clearHistory() void
     }
 
@@ -67,8 +78,8 @@ classDiagram
         -Color currentTurn
         -Color winner
         +move(from: Position, to: Position) MoveResult
-        +getLegalMoves() List~ChessMove~
         +isInCheck(color: Color) boolean
+        +getLegalMoves() List~ChessMove~
         +getPiece(position: Position) Piece
         +getCurrentTurn() Color
         +getWinner() Color
@@ -95,7 +106,6 @@ classDiagram
         +initializeBoard() void
         +getPiece(position: Position) Piece
         +setPiece(position: Position, piece: Piece) void
-        +movePieceForGui(from: Position, to: Position, turn: Color) Piece
         +isPathClear(from: Position, to: Position) boolean
         +replacePieces(squares: Piece[][]) void
     }
@@ -172,37 +182,30 @@ classDiagram
     ChessMainWindow --> Game : manages
     ChessMainWindow --> DisplaySettings : configures
     ChessMainWindow ..> SettingsDialog : opens
+    ChessMainWindow ..> ChessAI : requests move
 
     BoardPanel --> Game : sends moves
-    BoardPanel --> HistoryPanel : logs moves
-    BoardPanel --> DisplaySettings : appearance
-
-    HistoryPanel --> Game : restores
-    HistoryPanel ..> GameState : stores snapshots
-
-    GameMenuBar --> Game : controls
+    BoardPanel --> HistoryPanel : records moves
+    BoardPanel --> DisplaySettings : uses
+    HistoryPanel --> Game : restores game
+    HistoryPanel ..> GameState : keeps snapshots
+    GameMenuBar --> Game : manages game
     GameMenuBar ..> GameStateFile : saves and loads
-
-    SettingsDialog --> DisplaySettings : modifies
+    SettingsDialog --> DisplaySettings : changes
 
     Game "1" *-- "1" Board : owns
-    Board "1" o-- "0..32" Piece : contains
-
+    Board "1" o-- "0..32" Piece : holds
     Game ..> ChessMove : generates
     Game ..> MoveResult : returns
-    Game ..> GameState : saves state
-
+    Game ..> GameState : saves and restores
     Piece --> Position : occupies
-    Piece ..> Board : validates moves
-
+    Piece ..> Board : checks rules
     ChessMove --> Position : from and to
-
-    GameState "1" *-- "0..32" PieceState : contains
+    GameState "1" *-- "0..32" PieceState : stores
     GameStateFile ..> GameState : serializes
-
-    ChessAI ..> GameState : receives snapshot
-    ChessAI ..> Game : evaluates moves
-    ChessAI ..> ChessMove : returns move
+    ChessAI ..> GameState : reads snapshot
+    ChessAI ..> Game : simulates
+    ChessAI ..> ChessMove : returns
 
     Piece <|-- Pawn
     Piece <|-- Rook
@@ -211,3 +214,5 @@ classDiagram
     Piece <|-- Queen
     Piece <|-- King
 ```
+
+*`PieceState` represents the nested Java class `GameState.PieceState`. The game uses `model.Color`; display settings use `java.awt.Color`. The `KING_CAPTURED` enum constant remains for compatibility but is not used to determine a Phase 3 victory.*

@@ -1,114 +1,89 @@
 # H20Team
 
-CS 3354 Chess Project
-
+CS 3354 — Chess Game Project  
 **Team:** Andres, Ben, Alex, Jon
 
-## Phase 2: Java Swing Chess
+## Phase 3 — Integrated Chess Game
 
-Phase 2 adds a graphical chessboard for two players on the same computer.
+Phase 3 connects the Java chess model from Phase 1 to the Swing GUI from Phase 2. The graphical game enforces legal moves, captures, alternating turns, check, and checkmate. Unlike Phase 2, **the game ends at checkmate, not when a King is captured**.
 
-- Move pieces by clicking two squares or dragging a piece to its destination.
-- White moves first. Turns alternate after each successful move.
-- The game shows a winner when a player captures the opposing king.
-- The side panel shows move history and captured pieces.
-- **Undo Last Move** restores the board and turn from before the last successful move.
-- Open **Settings** to change the board colors, square size, and piece style. Contrasting outlines keep pieces visible on custom board colors.
+### Run the current GUI (Windows PowerShell)
 
-## Run the Game (Windows PowerShell)
-
-Run the commands in this section in **Windows PowerShell**. If you’re using VS Code, select **PowerShell** in the terminal dropdown.
-You need a Java Development Kit (JDK) with `java` and `javac` available in your terminal.
-
-### 1. Clone the Phase 2 branch
+Install a Java Development Kit (JDK) and open a terminal in the repository root.
 
 ```powershell
-git clone --branch phase2 https://github.com/cid32-AR/H20Team.git
+git clone https://github.com/cid32-AR/H20Team.git
 cd H20Team
-```
-
-If you already have the repository, open the `H20Team` folder and run `git switch phase2`.
-
-### 2. Compile
-
-Run these commands from the `H20Team` folder:
-
-```powershell
 $javaFiles = (Get-ChildItem -Path .\src -Recurse -Filter *.java -File).FullName
 javac -encoding UTF-8 -d out $javaFiles
-```
-
-### 3. Launch the GUI
-
-```powershell
 java -cp out gui.ChessMainWindow
 ```
 
-In VS Code, you can also open `src/gui/ChessMainWindow.java` and click **Run** above the `main` method.
+If you already downloaded the project or have the repository locally, skip `git clone` and `cd H20Team`, and run the compile and launch commands from the project folder.
 
-## How to Play
+### How to play
 
-1. Click a piece and then click its destination. You can also drag the piece to its destination.
-2. Check the **Move History** and **Captured Pieces** panels on the right.
-3. Click **Undo Last Move** to take back the last successful move.
-4. Capture the opposing king to win.
+- **Local Two Player** is the default mode. White moves first, followed by Black.
+- Select a piece and then its destination, or drag a piece to its destination square.
+- Invalid moves are rejected. A player cannot make a move that leaves their own King in check.
+- The status area displays whose turn it is and whether the active King is in check.
+- The game announces the winner when checkmate occurs and prevents additional moves.
+- **Play vs Computer** is available in the mode selector. The human plays White, and the computer automatically plays Black. Changing modes starts a new game.
+- **Undo Last Move** restores previous moves; in computer mode, it returns to the previous human decision when available.
+- The **Game** menu provides New Game, Save Game, and Load Game. Settings customize board colors, piece appearance, and square size.
 
-## Phase 1: Console Chess
+### Phase 3 features
 
-To run the console version after compiling:
+- Legal movement and capturing through `Game.move()`.
+- Rejection of moves that expose the moving side's King to check.
+- Legal-move generation, check detection, and checkmate detection.
+- Move history, captured-piece history, Undo, save/load, and appearance settings.
+- A computer opponent (`ChessAI`) using a two-ply lookahead, material evaluation, and checkmate scoring.
+- Computer moves applied through the same game and GUI move-handling path as human moves.
+
+### UML class diagram
+
+[View the Phase 3 UML class diagram](docs/phase3/Phase3_UML.md).
+
+The diagram shows the project classes, their important attributes and methods, inheritance, and connections among the Swing GUI, backend, and computer opponent.
+
+### Tests
+
+The provided automated test programs compile and run without an external testing framework. After compiling the application, run:
+
+```powershell
+$testFiles = (Get-ChildItem -Path .\tests -Filter *.java -File).FullName
+javac -encoding UTF-8 -cp out -d out $testFiles
+java -cp out GameBackendTests
+java -cp out GameStateFileTest
+java -cp out ChessAITest
+```
+
+In a local test of the Phase 3 ZIP, the backend suite passed **49 checks**, the save-file suite passed **13 checks**, and all **4 AI scenarios** passed. A separate GUI smoke test also verified mouse movement, an automatic computer reply, computer-mode Undo, checkmate notification, and Undo after checkmate. 
+
+### Optional rules and known limitations
+
+- Castling, en passant, pawn promotion, stalemate, and other draw conditions are **not implemented**.
+- The computer opponent uses a limited two-ply lookahead rather than a full chess engine.
+- Saved games restore the board and game status; move and capture history is cleared when loading a saved game.
+- The console program (`java -cp out Main`) remains available but uses its earlier console move-handling path. The Phase 3 rules are integrated into the Swing GUI.
+
+## Earlier phases
+
+### Phase 1 — Console Chess
+
+The original console version introduced the board, piece classes, position notation, and basic movement validation. To run it after compiling:
 
 ```powershell
 java -cp out Main
 ```
 
-Enter a move as two squares separated by a space, such as `E2 E4`. The console version checks basic piece movement, blocks sliding pieces when another piece is in their path, and prevents players from capturing their own pieces. Enter `quit` to exit.
+Enter moves such as `E2 E4` or type `quit` to exit.
 
+### Phase 2 — Swing Chess
 
----
+Phase 2 added the visual 8×8 board, click/drag movement, game history, captures, Undo, New Game, Save/Load, and settings. Its simplified victory condition was King capture; this was replaced by checkmate in Phase 3.
 
-## Phase 3 — Chess Rules and GUI Integration
+## Submission
 
-### Overview
-
-Phase 3 integrates the backend chess logic from Phase 1 with the graphical interface developed in Phase 2.
-
-The goal is to create a functional chess game that enforces legal moves, captures, alternating turns, check, and checkmate.
-
-### Features
-
-The Phase 3 development branches include:
-
-- Legal chess piece movement and captures.
-- Rejection of illegal moves.
-- Prevention of moves that leave the player's King in check.
-- Check and checkmate detection.
-- Winner determination through checkmate instead of King capture.
-- GUI status updates for turns, check, and checkmate.
-- A computer opponent that evaluates legal moves.
-
-The computer opponent is implemented in a separate branch but still requires integration with the GUI.
-
-### UML Class Diagram
-
-[View Phase 3 UML Class Diagram](docs/phase3/Phase3_UML.md)
-
-The UML diagram illustrates the classes, attributes, methods, and relationships connecting the graphical interface, game logic, and computer opponent.
-
-### Testing
-
-Phase 3 testing focuses on:
-
-- Correct legal movement and captures.
-- Rejection of invalid moves without changing the board or turn.
-- Prevention of moves that expose the player's King.
-- Check and checkmate detection.
-- Correct synchronization between the GUI and backend.
-- Computer opponent move selection.
-
-Final integration testing will be completed after the development branches are merged.
-
-### Optional Features and Limitations
-
-Special rules such as castling, en passant, pawn promotion, and stalemate are optional for Phase 3.
-
-Supported optional rules and any remaining limitations will be confirmed after final integration testing.
+The final submission includes the GitHub repository link and a PDF with a screenshot of the running Phase 3 GUI, the UML class diagram, and brief notes describing the completed features and known limitations.
