@@ -27,14 +27,15 @@ public class GameStateFileTest {
     public static void main(String[] args) throws Exception {
         GameState original = new GameState(Arrays.asList(
             new GameState.PieceState("King", Color.WHITE, 0, 4),
-            new GameState.PieceState("Rook", Color.BLACK, 5, 1)), Color.BLACK, Color.BLACK);
+            new GameState.PieceState("Rook", Color.BLACK, 5, 1),
+            new GameState.PieceState("King", Color.BLACK, 7, 4)), Color.BLACK, Color.BLACK);
         Path path = Files.createTempFile("chess-test", ".chess");
         try {
             GameStateFile.write(path, original);
             GameState restored = GameStateFile.read(path);
             check(restored.getCurrentTurn() == Color.BLACK, "turn restored");
             check(restored.getWinner() == Color.BLACK, "winner restored");
-            check(restored.getPieces().size() == 2, "count restored");
+            check(restored.getPieces().size() == 3, "count restored");
             check(restored.getPieces().get(1).getType().equals("Rook"), "piece type restored");
             check(restored.getPieces().get(1).getRow() == 5, "model row restored");
             check(restored.getPieces().get(1).getColumn() == 1, "model column restored");
