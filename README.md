@@ -9,17 +9,17 @@ Phase 3 connects the Java chess model from Phase 1 to the Swing GUI from Phase 2
 
 ### Run the current GUI (Windows PowerShell)
 
-Install a Java Development Kit (JDK) and open a terminal in the repository root. The following assumes the completed Phase 3 code has been merged into the branch you cloned.
+Install a Java Development Kit (JDK) and open a terminal in the repository root.
 
 ```powershell
-git clone --branch phase3-integration https://github.com/cid32-AR/H20Team.git
+git clone https://github.com/cid32-AR/H20Team.git
 cd H20Team
 $javaFiles = (Get-ChildItem -Path .\src -Recurse -Filter *.java -File).FullName
 javac -encoding UTF-8 -d out $javaFiles
 java -cp out gui.ChessMainWindow
 ```
 
-If you already downloaded the project or have the repository locally, skip `git clone` and `cd H20Team`, and run the compile and launch commands from the project folder. The clone command above checks out the `phase3-integration` branch.
+If you already downloaded the project or have the repository locally, skip `git clone` and `cd H20Team`, and run the compile and launch commands from the project folder.
 
 ### How to play
 
@@ -56,10 +56,10 @@ $testFiles = (Get-ChildItem -Path .\tests -Filter *.java -File).FullName
 javac -encoding UTF-8 -cp out -d out $testFiles
 java -cp out GameBackendTests
 java -cp out GameStateFileTest
-java -cp out ai.ChessAITest
+java -cp out ChessAITest
 ```
 
-In a local test of the Phase 3 integration ZIP, the backend suite passed **49 checks**, the save-file suite passed **13 checks**, and all **4 AI scenarios** passed. A separate GUI smoke test also verified mouse movement, an automatic computer reply, computer-mode Undo, checkmate notification, and Undo after checkmate. These local results do not replace manual testing on the final submitted build.
+In a local test of the Phase 3 ZIP, the backend suite passed **49 checks**, the save-file suite passed **13 checks**, and all **4 AI scenarios** passed. A separate GUI smoke test also verified mouse movement, an automatic computer reply, computer-mode Undo, checkmate notification, and Undo after checkmate. 
 
 ### Optional rules and known limitations
 
