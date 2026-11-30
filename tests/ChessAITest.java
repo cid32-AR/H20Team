@@ -32,8 +32,10 @@ public class ChessAITest {
         boolean legal = false;
 
         for (ChessMove candidate : game.getLegalMoves()) {
-            if (candidate.getFrom().equals(move.getFrom()) &&
-                candidate.getTo().equals(move.getTo())) {
+            if (candidate.getFrom().getRow() == move.getFrom().getRow() &&
+                candidate.getFrom().getColumn() == move.getFrom().getColumn() &&
+                candidate.getTo().getRow() == move.getTo().getRow() &&
+                candidate.getTo().getColumn() == move.getTo().getColumn()) {
                 legal = true;
                 break;
             }
