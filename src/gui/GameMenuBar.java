@@ -14,8 +14,7 @@ import javax.swing.JOptionPane;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * Ben's Phase 2 Game menu: start a new game, save, and load.
- * All actions operate on the existing shared Game instance.
+ * Provides New Game, Save Game, and Load Game for the shared game.
  */
 public final class GameMenuBar extends JMenuBar {
     private final Game game;
@@ -25,7 +24,7 @@ public final class GameMenuBar extends JMenuBar {
     /**
      * @param game shared game also used by BoardPanel
      * @param boardPanel board to redraw after New Game or Load
-     * @param historyPanel move/undo history to clear when a game is replaced
+     * @param historyPanel move and Undo history to clear when a game is replaced
      */
     public GameMenuBar(Game game, BoardPanel boardPanel, HistoryPanel historyPanel) {
         if (game == null || boardPanel == null || historyPanel == null) {
@@ -51,8 +50,9 @@ public final class GameMenuBar extends JMenuBar {
         add(gameMenu);
     }
 
-    /** Resets the shared game and removes Undo entries from the previous game. */
+    /** Resets the game and clears the previous game's history. */
     private void newGame() {
+        boardPanel.beforeStateReplacement();
         game.reset();
         historyPanel.clearHistory();
         boardPanel.refreshBoard();
@@ -62,38 +62,54 @@ public final class GameMenuBar extends JMenuBar {
     private void saveGame() {
         JFileChooser chooser = createChooser();
         chooser.setDialogTitle("Save Chess Game");
-        if (chooser.showSaveDialog(boardPanel) != JFileChooser.APPROVE_OPTION) return;
+        if (chooser.showSaveDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
 
         Path path = withExtension(chooser.getSelectedFile().toPath());
         if (Files.exists(path)) {
-            int choice = JOptionPane.showConfirmDialog(boardPanel,
-                    "Replace the existing file?", "Confirm Overwrite",
-                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-            if (choice != JOptionPane.YES_OPTION) return;
+            int choice = JOptionPane.showConfirmDialog(
+                boardPanel,
+                "Replace the existing file?",
+                "Confirm Overwrite",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+            );
+            if (choice != JOptionPane.YES_OPTION) {
+                return;
+            }
         }
 
         try {
             GameStateFile.write(path, game.saveState());
-            JOptionPane.showMessageDialog(boardPanel, "Game saved successfully.",
-                    "Save Game", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(
+                boardPanel, "Game saved successfully.", "Save Game",
+                JOptionPane.INFORMATION_MESSAGE
+            );
         } catch (IOException | IllegalArgumentException exception) {
             showError("Could not save game", exception);
         }
     }
 
-    /** Loads only after the entire file has been read and validated. */
+    /** Loads a validated save and refreshes the game display. */
     private void loadGame() {
         JFileChooser chooser = createChooser();
         chooser.setDialogTitle("Load Chess Game");
-        if (chooser.showOpenDialog(boardPanel) != JFileChooser.APPROVE_OPTION) return;
+        if (chooser.showOpenDialog(boardPanel) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
 
         try {
             GameState state = GameStateFile.read(chooser.getSelectedFile().toPath());
             game.loadState(state);
+            boardPanel.beforeStateReplacement();
             historyPanel.clearHistory();
             boardPanel.refreshBoard();
-            JOptionPane.showMessageDialog(boardPanel, "Game loaded successfully.",
-                    "Load Game", JOptionPane.INFORMATION_MESSAGE);
+
+            JOptionPane.showMessageDialog(
+                boardPanel, "Game loaded successfully.", "Load Game",
+                JOptionPane.INFORMATION_MESSAGE
+            );
         } catch (IOException | IllegalArgumentException exception) {
             showError("Could not load game", exception);
         }
@@ -114,8 +130,9 @@ public final class GameMenuBar extends JMenuBar {
     }
 
     private void showError(String heading, Exception exception) {
-        JOptionPane.showMessageDialog(boardPanel,
-                heading + ":\n" + exception.getMessage(),
-                "Chess Game Error", JOptionPane.ERROR_MESSAGE);
+        JOptionPane.showMessageDialog(
+            boardPanel, heading + ":\n" + exception.getMessage(),
+            "Chess Game Error", JOptionPane.ERROR_MESSAGE
+        );
     }
 }

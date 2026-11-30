@@ -12,9 +12,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.font.TextLayout;
 import java.awt.geom.AffineTransform;
+import java.util.function.BooleanSupplier;
 
 /**
- * Draws the chess board and sends player moves to the game.
+ * Draws the chess board and sends human and computer moves to the game.
  */
 public class BoardPanel extends JPanel {
     private static final int BOARD_SIZE = 8;
@@ -22,6 +23,8 @@ public class BoardPanel extends JPanel {
     private final Game game;
     private HistoryPanel historyPanel;
     private Runnable statusUpdater = () -> {};
+    private BooleanSupplier computerTurnCheck = () -> false;
+    private Runnable beforeStateReplacement = () -> {};
     private Position selectedSource;
 
     private int squareSize = 80;
@@ -41,6 +44,26 @@ public class BoardPanel extends JPanel {
 
     public void setStatusUpdater(Runnable statusUpdater) {
         this.statusUpdater = statusUpdater;
+    }
+
+    void setComputerTurnCheck(BooleanSupplier computerTurnCheck) {
+        this.computerTurnCheck = computerTurnCheck;
+    }
+
+    void setBeforeStateReplacement(Runnable beforeStateReplacement) {
+        this.beforeStateReplacement = beforeStateReplacement;
+    }
+
+    void beforeStateReplacement() {
+        beforeStateReplacement.run();
+    }
+
+    boolean isComputerTurn() {
+        return computerTurnCheck.getAsBoolean();
+    }
+
+    boolean playComputerMove(Position from, Position to) {
+        return isComputerTurn() && handleMove(from, to);
     }
 
     public void setBoardColors(java.awt.Color light, java.awt.Color dark) {
@@ -134,14 +157,15 @@ public class BoardPanel extends JPanel {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent event) {
-                if (game.getWinner() == null && selectedSource == null) {
+                if (game.getWinner() == null && !isComputerTurn() && selectedSource == null) {
                     selectedSource = positionAt(event);
                 }
             }
 
             @Override
             public void mouseReleased(MouseEvent event) {
-                if (selectedSource == null) {
+                if (selectedSource == null || isComputerTurn()) {
+                    selectedSource = null;
                     return;
                 }
 
@@ -174,14 +198,14 @@ public class BoardPanel extends JPanel {
         return new Position(BOARD_SIZE - 1 - y / squareSize, x / squareSize);
     }
 
-    private void handleMove(Position from, Position to) {
+    private boolean handleMove(Position from, Position to) {
         if (game.getWinner() != null) {
-            return;
+            return false;
         }
 
         Piece movingPiece = game.getPiece(from);
         if (movingPiece == null) {
-            return;
+            return false;
         }
         Piece targetPiece = game.getPiece(to);
 
@@ -198,8 +222,7 @@ public class BoardPanel extends JPanel {
             if (historyPanel != null) {
                 historyPanel.discardLastState();
             }
-            refreshBoard();
-            return;
+            return false;
         }
 
         if (historyPanel != null) {
@@ -223,6 +246,8 @@ public class BoardPanel extends JPanel {
                 JOptionPane.INFORMATION_MESSAGE
             );
         }
+
+        return true;
     }
 
     public void refreshBoard() {
