@@ -256,7 +256,7 @@ g2d.setFont(
 
         MoveResult result = game.move(from, to);
 
-        if (result == MoveResult.MOVED || result == MoveResult.CAPTURED || result == MoveResult.KING_CAPTURED) {
+        if (result == MoveResult.MOVED || result == MoveResult.CAPTURED) {
             // Success! Log the move
             if (historyPanel != null) {
                 historyPanel.logMove(moveText);
@@ -267,10 +267,10 @@ g2d.setFont(
             }
             refreshBoard();
             
-            if (result == MoveResult.KING_CAPTURED) {
+            if (game.getWinner() != null) {
                 Color winner = game.getWinner();
                 String winnerStr = (winner == Color.WHITE) ? "White" : "Black";
-                JOptionPane.showMessageDialog(this, winnerStr + " wins by capturing the King!", "Game Over", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, winnerStr + " wins by checkmate!", "Game Over", JOptionPane.INFORMATION_MESSAGE);
             }
         } else {
             // 2. The move FAILED. Remove the state we just saved so it doesn't mess up Undo!
