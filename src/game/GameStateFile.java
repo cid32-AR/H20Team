@@ -165,6 +165,9 @@ public final class GameStateFile {
         if (whiteCount > 16 || blackCount > 16 || whiteKings > 1 || blackKings > 1) {
             throw new IllegalArgumentException("Impossible saved piece counts.");
         }
+        if (whiteKings != 1 || blackKings != 1) {
+            throw new IllegalArgumentException("A saved game must contain exactly one king per side.");
+        }
     }
 
     private static boolean validType(String type) {
