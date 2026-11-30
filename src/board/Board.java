@@ -85,6 +85,22 @@ public class Board {
         validatePosition(position);
         return squares[position.getRow()][position.getColumn()];
     }
+
+    /**
+    * Places a piece on a square, replacing any existing piece.
+    * Used for move simulation and undo.
+    *
+    * @param position square to change
+    * @param piece piece to place, or null to clear the square
+    */
+    public void setPiece(Position position, Piece piece) {
+        validatePosition(position);
+        squares[position.getRow()][position.getColumn()] = piece;
+        if (piece != null) {
+            piece.setPosition(position);
+        }
+    }
+
     /**
      * Replaces the board contents with a restored game.
      *
