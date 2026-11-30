@@ -1,68 +1,83 @@
 package gui;
 
-import javax.swing.*;
-import java.awt.*;
 import game.Game;
+import model.Color;
+
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 
 /**
- * The main window for the Chess game GUI.
+ * The main window for the chess game.
  */
 public class ChessMainWindow extends JFrame {
+    private final Game sharedGame = new Game();
+    private final DisplaySettings displaySettings = new DisplaySettings();
+    private final JLabel statusLabel = new JLabel();
+    private final BoardPanel boardPanel;
 
-    private BoardPanel boardPanel;
-    private HistoryPanel historyPanel;
-    private Game sharedGame; // Made an instance variable can give it to Ben
-    private final DisplaySettings displaySettings =
-    new DisplaySettings();
     public ChessMainWindow() {
-        setTitle("Chess Game - Phase 2");
+        setTitle("Chess Game - Phase 3");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
-        sharedGame = new Game();
-
         boardPanel = new BoardPanel(sharedGame);
         boardPanel.setDisplaySettings(displaySettings);
-        historyPanel = new HistoryPanel(sharedGame, boardPanel);
+
+        HistoryPanel historyPanel = new HistoryPanel(sharedGame, boardPanel);
         boardPanel.setHistoryPanel(historyPanel);
+        boardPanel.setStatusUpdater(this::updateStatus);
 
         setLayout(new BorderLayout());
         add(boardPanel, BorderLayout.CENTER);
         add(historyPanel, BorderLayout.EAST);
-
         setJMenuBar(new GameMenuBar(sharedGame, boardPanel, historyPanel));
-        
-        JPanel toolbar = new JPanel(
-        new FlowLayout(FlowLayout.LEFT)
-        );
-        JButton settingsButton = new JButton("Settings");
-        settingsButton.addActionListener(e -> {
-        SettingsDialog dialog = new SettingsDialog(
-        this,
-        displaySettings,
-        () -> boardPanel.setDisplaySettings(displaySettings)
-        );
 
-        dialog.setVisible(true);
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton settingsButton = new JButton("Settings");
+        settingsButton.addActionListener(event -> {
+            SettingsDialog dialog = new SettingsDialog(
+                this,
+                displaySettings,
+                () -> boardPanel.setDisplaySettings(displaySettings)
+            );
+            dialog.setVisible(true);
         });
 
         toolbar.add(settingsButton);
+        toolbar.add(statusLabel);
         add(toolbar, BorderLayout.NORTH);
 
-        pack(); 
-        setLocationRelativeTo(null); 
+        updateStatus();
+        pack();
+        setLocationRelativeTo(null);
+    }
+
+    private void updateStatus() {
+        Color winner = sharedGame.getWinner();
+        if (winner != null) {
+            String winnerName = winner == Color.WHITE ? "White" : "Black";
+            statusLabel.setText(winnerName + " wins by checkmate!");
+            return;
         }
 
-    /**
-     * METHOD FOR BEN: Gets the shared Game object so his Menu can call reset(), saveState(), etc.
-     */
+        Color turn = sharedGame.getCurrentTurn();
+        String turnName = turn == Color.WHITE ? "White" : "Black";
+        String status = turnName + " to move";
+        if (sharedGame.isInCheck(turn)) {
+            status += " — Check!";
+        }
+        statusLabel.setText(status);
+    }
+
     public Game getGame() {
         return sharedGame;
     }
 
-    /**
-     * METHOD FOR BEN & ALEX: Gets the BoardPanel so they can call refreshBoard() after loading/settings.
-     */
     public BoardPanel getBoardPanel() {
         return boardPanel;
     }
