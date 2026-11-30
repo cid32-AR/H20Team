@@ -62,3 +62,53 @@ java -cp out Main
 ```
 
 Enter a move as two squares separated by a space, such as `E2 E4`. The console version checks basic piece movement, blocks sliding pieces when another piece is in their path, and prevents players from capturing their own pieces. Enter `quit` to exit.
+
+
+---
+
+## Phase 3 — Chess Rules and GUI Integration
+
+### Overview
+
+Phase 3 integrates the backend chess logic from Phase 1 with the graphical interface developed in Phase 2.
+
+The goal is to create a functional chess game that enforces legal moves, captures, alternating turns, check, and checkmate.
+
+### Features
+
+The Phase 3 development branches include:
+
+- Legal chess piece movement and captures.
+- Rejection of illegal moves.
+- Prevention of moves that leave the player's King in check.
+- Check and checkmate detection.
+- Winner determination through checkmate instead of King capture.
+- GUI status updates for turns, check, and checkmate.
+- A computer opponent that evaluates legal moves.
+
+The computer opponent is implemented in a separate branch but still requires integration with the GUI.
+
+### UML Class Diagram
+
+[View Phase 3 UML Class Diagram](docs/phase3/Phase3_UML.md)
+
+The UML diagram illustrates the classes, attributes, methods, and relationships connecting the graphical interface, game logic, and computer opponent.
+
+### Testing
+
+Phase 3 testing focuses on:
+
+- Correct legal movement and captures.
+- Rejection of invalid moves without changing the board or turn.
+- Prevention of moves that expose the player's King.
+- Check and checkmate detection.
+- Correct synchronization between the GUI and backend.
+- Computer opponent move selection.
+
+Final integration testing will be completed after the development branches are merged.
+
+### Optional Features and Limitations
+
+Special rules such as castling, en passant, pawn promotion, and stalemate are optional for Phase 3.
+
+Supported optional rules and any remaining limitations will be confirmed after final integration testing.
